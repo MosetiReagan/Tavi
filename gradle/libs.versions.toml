@@ -15,7 +15,7 @@ nav3Core = "1.0.1"
 lifecycleViewmodelNav3 = "2.10.0"
 litertlm = "0.18.1"
 mediapipeTasksGenai = "0.10.27"
-orgJson = "20240303"
+orgJson = "20260814"
 desugarJdkLibs = "2.1.5"
 
 [libraries]
