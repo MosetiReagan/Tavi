@@ -14,7 +14,7 @@ kotlin = "2.3.20"
 nav3Core = "1.0.1"
 lifecycleViewmodelNav3 = "2.10.0"
 litertlm = "0.18.1"
-mediapipeTasksGenai = "0.10.27"
+mediapipeTasksGenai = "0.10.35"
 orgJson = "20240303"
 desugarJdkLibs = "2.1.5"
 
