@@ -118,7 +118,7 @@ dependencies {
   }
   coreLibraryDesugaring(libs.desugar.jdk.libs)
   implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
-  implementation("com.microsoft.onnxruntime:onnxruntime-android:1.21.0")
+  implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
   implementation("com.google.code.gson:gson:2.11.0")
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
