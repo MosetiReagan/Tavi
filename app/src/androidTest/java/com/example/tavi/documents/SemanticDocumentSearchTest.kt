@@ -2,6 +2,7 @@ package com.example.tavi.documents
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
@@ -20,6 +21,11 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class SemanticDocumentSearchTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+    @Test fun onnxTelemetryInitializerIsNotRegisteredInInstalledApp() {
+        @Suppress("DEPRECATION")
+        val providers = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS).providers.orEmpty()
+        assertFalse(providers.any { it.name == "ai.onnxruntime.TelemetryInitializer" })
+    }
     private fun isolated(): Pair<DocumentLibrary, File> {
         val dir = File(context.cacheDir, "semantic-test-${UUID.randomUUID()}").apply { mkdirs() }
         return libraryAt(dir) to dir

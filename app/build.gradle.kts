@@ -6,15 +6,39 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+// Unsigned builds remain available for downstream distributors. Official releases
+// pass -PrequireReleaseSigning=true so missing credentials can never fall back.
+fun releaseSigningValue(name: String): String? =
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
+
+val releaseSigningValues = listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+    .associateWith(::releaseSigningValue)
+val requireReleaseSigning = providers.gradleProperty("requireReleaseSigning")
+    .orElse("false").get().toBooleanStrict()
+val hasReleaseSigning = releaseSigningValues.values.all { it != null }
+if (requireReleaseSigning || releaseSigningValues.values.any { it != null }) {
+    check(hasReleaseSigning) {
+        "Release signing requires KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD."
+    }
+    check(file(releaseSigningValues.getValue("KEYSTORE_FILE")!!).let { it.isFile && it.canRead() }) {
+        "The release keystore must be a readable file."
+    }
+}
+
 android {
     namespace = "com.example.tavi"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig {
         applicationId = "com.tavi.assistant"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.0.0"
+        versionCode = 11
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         providers.gradleProperty("taviTargetAbi").orNull?.let { targetAbi ->
             require(targetAbi in setOf("arm64-v8a", "x86_64")) { "Local neural runtimes require arm64-v8a or x86_64: $targetAbi" }
@@ -24,16 +48,14 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystoreFile = System.getenv("KEYSTORE_FILE") ?: project.findProperty("KEYSTORE_FILE")?.toString()
-            val keystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: project.findProperty("KEYSTORE_PASSWORD")?.toString()
-            val keyAlias = System.getenv("KEY_ALIAS") ?: project.findProperty("KEY_ALIAS")?.toString()
-            val keyPassword = System.getenv("KEY_PASSWORD") ?: project.findProperty("KEY_PASSWORD")?.toString()
-
-            if (!keystoreFile.isNullOrEmpty() && file(keystoreFile).exists()) {
-                storeFile = file(keystoreFile)
-                storePassword = keystorePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
+            if (hasReleaseSigning) {
+                storeFile = file(releaseSigningValues.getValue("KEYSTORE_FILE")!!)
+                storePassword = releaseSigningValues.getValue("KEYSTORE_PASSWORD")
+                keyAlias = releaseSigningValues.getValue("KEY_ALIAS")
+                keyPassword = releaseSigningValues.getValue("KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
@@ -118,8 +140,8 @@ dependencies {
   }
   coreLibraryDesugaring(libs.desugar.jdk.libs)
   implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
-  implementation("com.microsoft.onnxruntime:onnxruntime-android:1.21.0")
-  implementation("com.google.code.gson:gson:2.11.0")
+  implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+  implementation("com.google.code.gson:gson:2.15.0")
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
   androidTestImplementation(composeBom)

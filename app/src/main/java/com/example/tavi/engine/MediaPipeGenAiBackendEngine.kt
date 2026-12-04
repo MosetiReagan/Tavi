@@ -38,7 +38,7 @@ class MediaPipeGenAiBackendEngine(
     companion object {
         private const val TAG = "MediaPipeGenAiEngine"
         const val MODEL_IDENTIFIER = "gemma-3-1b-it"
-        const val RUNTIME_VERSION = "MediaPipe Tasks GenAI 0.10.27"
+        const val RUNTIME_VERSION = "MediaPipe Tasks GenAI 0.10.35"
         private const val MAX_TOKENS = 2048
         private const val MAX_RESPONSE_CHARS = 1600
         private const val MIN_MODEL_BYTES = 100L * 1024 * 1024

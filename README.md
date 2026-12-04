@@ -41,7 +41,7 @@ flowchart TD
     Documents <--> Sources[(Extracted text and page citations)]
 ```
 
-LiteRT-LM 0.18.1 and MediaPipe Tasks GenAI 0.10.27 provide language-model runtimes. Sherpa 1.12.20 supplies speech inference; ONNX Runtime Android 1.21.0 supplies E5 embeddings. Context budgeting accounts for the complete prompt within the configured 2,048-token window. Native speech and embedding sessions unload after 45 seconds idle or memory pressure.
+LiteRT-LM 0.20.0 and MediaPipe Tasks GenAI 0.10.35 provide language-model runtimes. Sherpa 1.12.20 supplies speech inference; ONNX Runtime Android 1.32.0 supplies E5 embeddings. Context budgeting accounts for the complete prompt within the configured 2,048-token window. Native speech and embedding sessions unload after 45 seconds idle or memory pressure.
 
 ## What Tavi can do
 
@@ -263,7 +263,7 @@ Gemma 3's pinned LiteRT-LM file is approximately 584 MB (558 MiB); Gemma 4 E2B i
 
 ## Build and install
 
-Use **JDK 17**, Android SDK **36**, and Android Studio compatible with the repository's Android Gradle Plugin. The minimum Android version is API 24 (Android 7.0); native runtime compatibility still needs validation on each supported device.
+Use **JDK 17**, Android SDK **37.1** (`platforms;android-37.1`), Build Tools **37.0.0**, and Android Studio compatible with the repository's Android Gradle Plugin. The minimum Android version is API 24 (Android 7.0); native runtime compatibility still needs validation on each supported device.
 
 ```bash
 git clone https://github.com/MosetiReagan/Tavi.git
@@ -273,7 +273,7 @@ adb install --no-streaming -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.tavi.assistant/com.example.tavi.MainActivity
 ```
 
-Use `-PtaviTargetAbi=x86_64` for an x86_64 device. Omit the property to package both supported architectures. The debug APK is signed with the development key. `./gradlew assembleRelease` produces a minified release; configure `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` through local environment variables or Gradle properties to sign it for distribution.
+Use `-PtaviTargetAbi=x86_64` for an x86_64 device. Omit the property to package both supported architectures. The debug APK is signed with the development key. For signed distribution builds, persistent signing keys, and certificate verification, follow the [release guide](docs/RELEASING.md). An unsigned release build is intended for downstream signing and cannot be installed directly.
 
 Gradle retrieves the pinned Sherpa speech AAR from its publisher and checks SHA-256 before building. For an offline build with cached dependencies, pass `-PtaviSpeechAar=/absolute/path/to/verified-sherpa.aar`; the same verification applies.
 

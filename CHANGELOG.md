@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On-device regression tests for document deletion/search, English/Kiswahili image OCR, write receipt persistence, and reminder notification delivery/recurrence/snooze.
 
 ### Changed
+- Upgrade the Android build tools together to Gradle 9.9.3, Android Gradle Plugin 9.5.3, Kotlin 2.4.21, and compile SDK 37.1 for Compose BOM 2026.11.01; update local inference and JSON dependencies from the open Dependabot pull requests.
+- Group dependent Android toolchain updates so they can be validated together.
 - Move architecture to the start of the README and expand the real Android gallery to 25 captures covering conversation, local tools, memory controls, notes, image/PDF import, speech setup, routines, execution records, and Android access; include reproducible demo inputs, capture provenance, and current validation/setup details.
 - Pin model downloads to verified artifacts and select compatible models/runtimes for the device.
 - Preserve tool evidence across conversation reloads; share relevant personal memory across model backends.
@@ -37,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bundle only the 35 extended vector icons used by Tavi, replacing the complete icon library while preserving existing visuals and attribution.
 
 ### Fixed
+- Reject missing or partial official release signing configuration; verify the APK and app bundle against a persistent developer certificate before publishing versioned artifacts and checksums (issue #1). A corrected public APK still requires maintainer signing credentials.
 - Reject invalid tool arguments and ambiguous calendar dates or action times.
 - Handle negative voice confirmations without treating them as approval.
 - Retain runtime fallback decisions and release model resources under memory pressure.

@@ -33,19 +33,21 @@ class LocalEmbeddingRuntime private constructor(context: Context) : DocumentEmbe
         idle?.cancel()
         try {
             val dir = packs.requireVerified("semantic-search")
+            // Fail before session creation/inference if native telemetry cannot be disabled.
+            // The manifest also removes ONNX Runtime's automatic Android HTTP initializer.
+            val env = OrtEnvironment.getEnvironment().apply { setTelemetry(false) }
             if (session == null) {
                 val parsed = E5Tokenizer.fromReader(File(dir, "tokenizer.json").reader())
                 OrtSession.SessionOptions().use { options ->
                     options.setIntraOpNumThreads(2); options.setInterOpNumThreads(1)
                     options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-                    session = OrtEnvironment.getEnvironment().createSession(File(dir, "model.onnx").path, options)
+                    session = env.createSession(File(dir, "model.onnx").path, options)
                 }
                 tokenizer = parsed
             }
             currentCoroutineContext().ensureActive()
             val ids = tokenizer!!.encode(text.take(16000))
             val shape = longArrayOf(1, ids.size.toLong())
-            val env = OrtEnvironment.getEnvironment()
             OnnxTensor.createTensor(env, LongBuffer.wrap(ids), shape).use { input ->
                 OnnxTensor.createTensor(env, LongBuffer.wrap(LongArray(ids.size) { 1 }), shape).use { mask ->
                     val inputs = mutableMapOf("input_ids" to input, "attention_mask" to mask)

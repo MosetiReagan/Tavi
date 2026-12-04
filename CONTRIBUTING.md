@@ -27,7 +27,7 @@ When writing or reviewing code for Tavi, adhere strictly to these core principle
 
 ### Prerequisites
 - **Android Studio** compatible with the configured Android Gradle Plugin
-- **Android SDK:** API 36 (Android 16) compile SDK, Minimum API 24 (Android 7.0)
+- **Android SDK:** API 37.1 compile SDK (`platforms;android-37.1`), Build Tools 37.0.0, Minimum API 24 (Android 7.0)
 - **JDK:** Java 17+
 - **Physical Device or Emulator:** An arm64-v8a device with >= 4 GB RAM is recommended for running on-device Gemma inference tests.
 

@@ -1,4 +1,4 @@
-name: Tavi Release v1.0
+name: Tavi Release
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -15,9 +15,11 @@ concurrency:
 
 jobs:
   build-and-release:
-    name: Build & Publish Release APK
+    name: Build, Verify & Publish Signed Release
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Repository
@@ -30,76 +32,78 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      - name: Grant Execute Permission for Gradlew
-        run: chmod +x gradlew
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Run JVM Unit Tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+      - name: Install Android Build Tools
+        run: sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
 
-      - name: Decode Release Keystore
-        id: decode_keystore
+      - name: Validate Signing Configuration
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.keystore"
-            echo "keystore_path=${{ runner.temp }}/release.keystore" >> "$GITHUB_OUTPUT"
-            echo "Keystore decoded successfully."
-          else
-            echo "keystore_path=" >> "$GITHUB_OUTPUT"
-            echo "No KEYSTORE_BASE64 secret provided; building with default signing configuration."
-          fi
-
-      - name: Build Release APK & AAB
-        env:
-          KEYSTORE_FILE: ${{ steps.decode_keystore.outputs.keystore_path }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease --stacktrace
-
-      - name: Prepare Release Artifacts & Checksums
+          SIGNING_CERTIFICATE_SHA256: ${{ vars.SIGNING_CERTIFICATE_SHA256 }}
         run: |
-          mkdir -p release-output
-          APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" | sort | head -n 1)
-          if [ -n "$APK_FILE" ]; then
-            cp "$APK_FILE" release-output/Tavi-v1.0.0.apk
-            echo "Release APK copied to release-output/Tavi-v1.0.0.apk"
-          else
-            echo "Error: No release APK found!"
-            exit 1
-          fi
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD SIGNING_CERTIFICATE_SHA256; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing release signing configuration: $name. See docs/RELEASING.md."
+              exit 1
+            fi
+          done
+          python3 - <<'PY'
+          import re
+          import os
+          value = re.sub(r'[\s:]', '', os.environ['SIGNING_CERTIFICATE_SHA256'])
+          if not re.fullmatch(r'[0-9a-fA-F]{64}', value):
+              raise SystemExit('SIGNING_CERTIFICATE_SHA256 must contain exactly 64 hexadecimal digits.')
+          PY
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tavi-release.keystore"
+          test -s "$RUNNER_TEMP/tavi-release.keystore"
 
-          AAB_FILE=$(find app/build/outputs/bundle/release -name "*.aab" | head -n 1)
-          if [ -n "$AAB_FILE" ]; then
-            cp "$AAB_FILE" release-output/Tavi-v1.0.0.aab
-            echo "Release AAB copied to release-output/Tavi-v1.0.0.aab"
-          fi
+      - name: Run JVM Tests & Release Lint
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_prepare_release.py' -v
+          ./gradlew testDebugUnitTest lintRelease --no-configuration-cache
 
-          cd release-output
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+      - name: Build Signed Release APK & App Bundle
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/tavi-release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease bundleRelease -PrequireReleaseSigning=true --no-configuration-cache
 
-      - name: Upload Release Artifacts
+      - name: Verify Signatures, Version & Checksums
+        env:
+          SIGNING_CERTIFICATE_SHA256: ${{ vars.SIGNING_CERTIFICATE_SHA256 }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+        run: |
+          python3 scripts/prepare_release.py \
+            --expected-certificate "$SIGNING_CERTIFICATE_SHA256" \
+            --tag "$RELEASE_TAG" \
+            --apksigner "$ANDROID_HOME/build-tools/37.0.0/apksigner"
+
+      - name: Remove Release Keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/tavi-release.keystore"
+
+      - name: Upload Verified Release Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: tavi-v1.0.0-release-bundle
+          name: tavi-signed-release
           path: release-output/*
-
-      - name: Extract Changelog Entry
-        id: changelog
-        run: |
-          if [ -f CHANGELOG.md ]; then
-            sed -n '/## \[1.0.0\]/,/## \[/p' CHANGELOG.md | sed '$d' > release-notes.md
-            echo "notes_file=release-notes.md" >> "$GITHUB_OUTPUT"
-          fi
+          if-no-files-found: error
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/v')
         with:
-          body_path: ${{ steps.changelog.outputs.notes_file }}
-          files: release-output/Tavi-v1.0.0.apk
+          files: release-output/*
+          fail_on_unmatched_files: true
           generate_release_notes: true
           draft: false
           prerelease: false
