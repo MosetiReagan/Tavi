@@ -33,6 +33,9 @@ jobs:
       - name: Grant Execute Permission for Gradlew
         run: chmod +x gradlew
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
 
