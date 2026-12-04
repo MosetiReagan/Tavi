@@ -48,7 +48,7 @@ class LiteRtLmBackendEngine(
     companion object {
         private const val TAG = "LiteRtLmBackendEngine"
         const val MODEL_IDENTIFIER = "gemma-3-1b-it"
-        const val RUNTIME_VERSION = "LiteRT-LM 0.18.1"
+        const val RUNTIME_VERSION = "LiteRT-LM 0.20.0"
         private const val MAX_TOKENS = 2048
         private const val MAX_RESPONSE_CHARS = 1600
         private const val MIN_MODEL_BYTES = 100L * 1024 * 1024

@@ -65,6 +65,10 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Tavi"
         android:largeHeap="true">
+        <!-- ONNX Runtime's optional telemetry transport must never start in Tavi. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            tools:node="remove" />
         <!--
             android:largeHeap="true" is required to permit loading on-device LLM model weights
             (Gemma 4 E2B weights: ~2.58 GB; Gemma 3 1B: ~1.10 GB) into process memory space

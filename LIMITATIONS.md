@@ -1,6 +1,6 @@
 # ⚠️ Tavi System Limitations & Operational Boundaries
 
-This document records the physical hardware, operating system, and runtime boundaries of Tavi v1.0.0.
+This document records Tavi's physical hardware, operating system, and runtime boundaries. Previously recorded inference results describe the dependency versions used in those runs.
 
 ---
 
@@ -44,12 +44,12 @@ This document records the physical hardware, operating system, and runtime bound
 
 ---
 
-## 4. Host JVM vs. Android On-Device Bytecode (Java 21 / D8)
+## 4. Host JVM vs. Android On-Device Bytecode (Java 25 / D8)
 
-* The upstream `litert-lm-android:0.18.1` library is compiled with Java 21 bytecode (class version 65).
+* The upstream `litertlm-android:0.20.0` library is compiled with Java 25 bytecode (class version 69).
 * When running host JVM unit tests on development machines with JDK 17, directly instantiating the JNI LiteRT-LM runtime classes throws `java.lang.UnsupportedClassVersionError`.
 * **In the Android build pipeline**, D8/R8 converts dependency bytecode into Android DEX. Core library desugaring supplies supported newer Java APIs on older Android versions. Successful packaging alone does not establish native runtime compatibility on every API level or ABI.
-* JVM unit tests test tool bridges, OpenAPI schemas, handoff queues, and fallback chains without loading class 65 binaries. LiteRT-LM JNI inference has passed instrumentation on Android 14 / API 34 in an x86_64 cloud container; physical ARM devices and older Android versions still require validation.
+* JVM unit tests test tool bridges, OpenAPI schemas, handoff queues, and fallback chains without loading class 69 binaries. The previous LiteRT-LM dependency passed JNI inference instrumentation on Android 14 / API 34 in an x86_64 cloud container. The updated native runtime needs inference validation on each supported device, including physical ARM devices and older Android versions.
 
 ---
 

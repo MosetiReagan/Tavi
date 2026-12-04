@@ -32,7 +32,7 @@ class LiteRtLmBackendEngineTest {
         assertEquals(false, diagnostics["hasWeights"])
         assertEquals(false, diagnostics["isGenuineInferenceActive"])
         assertEquals(true, diagnostics["fallbackActive"])
-        assertEquals("LiteRT-LM 0.18.1", diagnostics["runtime"])
+        assertEquals("LiteRT-LM 0.20.0", diagnostics["runtime"])
     }
 
     @Test

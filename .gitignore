@@ -31,3 +31,9 @@ __pycache__/
 training/output/
 
 /.local-artifacts/
+
+# Release signing material and generated publication artifacts
+*.keystore
+*.jks
+/keystore.properties
+/release-output/

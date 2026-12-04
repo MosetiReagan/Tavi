@@ -37,7 +37,7 @@ class LiteRtLlmEngine(
     companion object {
         private const val TAG = "LiteRtLlmEngine"
         const val MODEL_IDENTIFIER = "gemma-4-e2b"
-        const val RUNTIME_VERSION = "LiteRT-LM 0.18.1 (Gemma 4 E2B + Gemma 3 1B)"
+        const val RUNTIME_VERSION = "LiteRT-LM 0.20.0 (Gemma 4 E2B + Gemma 3 1B)"
         private const val MAX_TOKENS = 4096
         private const val MAX_RESPONSE_CHARS = 4000
         private const val MIN_MODEL_BYTES = 100L * 1024 * 1024
@@ -553,7 +553,7 @@ class LiteRtLlmEngine(
 
         if (!mutableDiag.containsKey("runtime")) {
             mutableDiag["runtime"] = when (activeRuntime) {
-                InferenceRuntime.GEMMA_4_E2B -> "LiteRT-LM 0.18.1 (Gemma 4 E2B)"
+                InferenceRuntime.GEMMA_4_E2B -> "LiteRT-LM 0.20.0 (Gemma 4 E2B)"
                 InferenceRuntime.LITERTLM -> LiteRtLmBackendEngine.RUNTIME_VERSION
                 InferenceRuntime.GEMMA_3_1B -> LiteRtLmBackendEngine.RUNTIME_VERSION
                 InferenceRuntime.MEDIAPIPE -> MediaPipeGenAiBackendEngine.RUNTIME_VERSION
