@@ -1,5 +1,7 @@
 package com.example.tavi.service
 
+import android.annotation.SuppressLint
+import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -26,10 +28,28 @@ class TaviQuickTileService : TileService() {
         }
         if (isLocked) {
             unlockAndRun {
-                startActivityAndCollapse(intent)
+                launchAssistant(intent)
             }
         } else {
-            startActivityAndCollapse(intent)
+            launchAssistant(intent)
         }
+    }
+
+    private fun launchAssistant(intent: Intent) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val pendingIntent = PendingIntent.getActivity(
+                this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            startActivityAndCollapse(pendingIntent)
+        } else {
+            launchOnOlderAndroid(intent)
+        }
+    }
+
+    // The PendingIntent overload is only available from Android 14 onward.
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("DEPRECATION")
+    private fun launchOnOlderAndroid(intent: Intent) {
+        startActivityAndCollapse(intent)
     }
 }
