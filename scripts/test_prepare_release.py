@@ -139,6 +139,34 @@ class PrepareReleaseTest(unittest.TestCase):
         self.apk_signature += f"Signer #2 certificate SHA-256 digest: {self.fingerprint}\n"
         self.assert_rejected("APK signing certificate")
 
+    def test_accepts_build_tools_37_signer_output(self):
+        self.apk_signature = (
+            "Verified using v2 scheme (APK Signature Scheme v2): true\n"
+            "Verified using v3 scheme (APK Signature Scheme v3): true\n"
+            "Number of signers: 1\n"
+            f"V2.0 Signer: certificate SHA-256 digest: {self.fingerprint}\n"
+            f"V3.0 Signer: certificate SHA-256 digest: {self.fingerprint}\n"
+        )
+        self.prepare()
+
+    def test_rejects_inconsistent_certificates_across_signature_schemes(self):
+        self.apk_signature = (
+            "Verified using v2 scheme (APK Signature Scheme v2): true\n"
+            "Verified using v3 scheme (APK Signature Scheme v3): true\n"
+            "Number of signers: 1\n"
+            f"V2.0 Signer: certificate SHA-256 digest: {self.fingerprint}\n"
+            "V3.0 Signer: certificate SHA-256 digest: " + "a" * 64 + "\n"
+        )
+        self.assert_rejected("APK signing certificate")
+
+    def test_rejects_multiple_signers_in_build_tools_37_output(self):
+        self.apk_signature = (
+            "Verified using v2 scheme (APK Signature Scheme v2): true\n"
+            "Number of signers: 2\n"
+            f"V2.0 Signer: certificate SHA-256 digest: {self.fingerprint}\n"
+        )
+        self.assert_rejected("APK signing certificate")
+
     def test_rejects_v1_only_apk(self):
         self.apk_signature = self.apk_signature.replace(": true", ": false")
         self.assert_rejected("verified v2 signature")

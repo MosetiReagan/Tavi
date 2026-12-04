@@ -5,9 +5,13 @@ Keep the existing private keystore and its recovery backup outside the repositor
 never generate a fresh key in CI. Changing the signing key prevents existing users
 from installing an update over their installed app.
 
-## Repository configuration
+## GitHub configuration
 
-Configure these GitHub Actions repository secrets using the persistent release key:
+The `release` environment is restricted to `main` and `v*` refs. A repository
+ruleset protects creation, updates, and deletion of `v*` tags; only repository
+administrators can bypass it. Keep those protections in place. Configure the
+persistent signing key as `release` **environment secrets**, not repository
+secrets:
 
 | Secret | Value |
 | --- | --- |
@@ -16,7 +20,7 @@ Configure these GitHub Actions repository secrets using the persistent release k
 | `KEY_ALIAS` | Alias of the release private key |
 | `KEY_PASSWORD` | Private key password |
 
-Also set the repository **variable** `SIGNING_CERTIFICATE_SHA256` to the release
+Also set the environment **variable** `SIGNING_CERTIFICATE_SHA256` to the release
 certificate's SHA-256 fingerprint (64 hexadecimal digits; colons are accepted).
 This fingerprint is public and independently pins the intended developer identity.
 Official releases use exactly one self-signed Android developer certificate;
@@ -42,8 +46,10 @@ signed release; this workflow never creates a production key.
 3. Push a tag matching the app version exactly, for example `v1.0.1` for
    `versionName = "1.0.1"`. The tag workflow builds and publishes verified artifacts.
 
-Running **Tavi Release** manually builds and uploads verified workflow artifacts
-without creating a GitHub release. Use this first to validate signing configuration.
+Running **Tavi Release** manually from `main` builds and uploads verified workflow
+artifacts without creating a GitHub release. Manual runs selected from another ref
+are skipped so that an unreviewed branch cannot use the release signing secrets.
+Use a manual run from `main` first to validate signing configuration.
 The workflow fails if signing data is missing, the tag differs from the built app
 version, the APK or app bundle is unsigned, or either certificate differs from
 `SIGNING_CERTIFICATE_SHA256`. It publishes the APK, app bundle, signature report,

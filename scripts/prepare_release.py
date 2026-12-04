@@ -44,8 +44,20 @@ def prepare_release(metadata_path, bundle_path, output_dir, expected_certificate
 
     apk = metadata_path.parent / "app-release.apk"
     signature = run_checked([apksigner, "verify", "--verbose", "--print-certs", str(apk)])
-    signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]+)$", signature, re.MULTILINE)
-    if len(signers) != 1 or certificate_digest(signers[0]) != expected_certificate:
+    signers = re.findall(
+        r"^(?:Signer #\d+ certificate SHA-256 digest|V\d+(?:\.\d+)? Signer: certificate SHA-256 digest): ([0-9a-fA-F]+)$",
+        signature,
+        re.MULTILINE,
+    )
+    signer_count = re.search(r"^Number of signers: (\d+)$", signature, re.MULTILINE)
+    one_reported_signer = signer_count is not None and signer_count.group(1) == "1"
+    one_legacy_signer = signer_count is None and len(signers) == 1
+    if (
+        not signers
+        or not (one_reported_signer or one_legacy_signer)
+        or len({digest.lower() for digest in signers}) != 1
+        or certificate_digest(signers[0]) != expected_certificate
+    ):
         raise ValueError("APK signing certificate does not match the pinned release certificate.")
     if "Verified using v2 scheme (APK Signature Scheme v2): true" not in signature:
         raise ValueError("APK must have a verified v2 signature for Android 7.0 and later.")

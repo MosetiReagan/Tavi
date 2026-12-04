@@ -16,8 +16,10 @@ concurrency:
 jobs:
   build-and-release:
     name: Build, Verify & Publish Signed Release
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    environment: release
     permissions:
       contents: write
 
@@ -34,6 +36,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android Build Tools
         run: sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
